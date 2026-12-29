@@ -111,6 +111,54 @@ func (dm *DatabaseManager) createDatabase(db *sql.DB, dbName string) error {
 	return err
 }
 
+// MySQLDumpArgs returns command-line arguments for mysqldump. The dump keeps the rows as well
+// as the tables: a freshly migrated database holds the migrations table and whatever the
+// migrations insert (roles, lookup values), and a copy without them would differ from the
+// database it was taken from.
+func (dm *DatabaseManager) MySQLDumpArgs(dbName string) []string {
+	return dm.mysqlCLIArgs(dbName, true)
+}
+
+// MySQLArgs returns command-line arguments for the mysql client.
+func (dm *DatabaseManager) MySQLArgs(dbName string) []string {
+	return dm.mysqlCLIArgs(dbName, false)
+}
+
+// MySQLEnv returns the environment for the mysql and mysqldump clients. The password goes in
+// MYSQL_PWD, not on the command line, where it shows in the process list and makes the
+// clients print a warning (which mysqldump would mix into the dump).
+func (dm *DatabaseManager) MySQLEnv() []string {
+	env := os.Environ()
+	if password := os.Getenv("DB_PASSWORD"); password != "" {
+		env = append(env, "MYSQL_PWD="+password)
+	}
+	return env
+}
+
+func (dm *DatabaseManager) mysqlCLIArgs(dbName string, dump bool) []string {
+	host := os.Getenv("DB_HOST")
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	port := os.Getenv("DB_PORT")
+	if port == "" {
+		port = "3306"
+	}
+	user := os.Getenv("DB_USERNAME")
+	if user == "" {
+		user = "root"
+	}
+	args := []string{"-h", host, "-P", port, "-u", user}
+	if dump {
+		// No tablespaces: MySQL 8 otherwise needs the PROCESS privilege for a dump.
+		// No GTID_PURGED: with GTIDs on, the copy would try to reset the server's GTID set
+		// and fail ("@@GLOBAL.GTID_PURGED cannot be changed").
+		args = append(args, "--no-tablespaces", "--skip-comments", "--set-gtid-purged=OFF")
+	}
+	args = append(args, dbName)
+	return args
+}
+
 // isValidDatabaseName validates database name (basic check)
 func (dm *DatabaseManager) isValidDatabaseName(name string) bool {
 	// Only allow alphanumeric, underscore, and specific patterns

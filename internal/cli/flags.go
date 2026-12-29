@@ -15,6 +15,7 @@ type Flags struct {
 	OnlyFailed    bool
 	RerunFailures bool
 	OpenFaills    bool
+	Shard         string
 }
 
 // ToConfigFlags converts CLI flags to config flags
@@ -31,6 +32,7 @@ func (f *Flags) ToConfigFlags() config.Flags {
 		OnlyFailed:    f.OnlyFailed,
 		RerunFailures: f.RerunFailures,
 		OpenFaills:    f.OpenFaills,
+		Shard:         f.Shard,
 	}
 }
 

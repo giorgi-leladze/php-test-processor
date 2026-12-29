@@ -17,10 +17,11 @@ var version = "dev"
 func main() {
 	// Create root command
 	rootCmd := &cobra.Command{
-		Use:     "ptp",
-		Short:   "Parallel PHPUnit test processor",
-		Long:    `A high-performance parallel test processor for PHPUnit tests. Execute PHP unit and integration tests in parallel to significantly reduce test execution time.`,
-		Version: version,
+		Use:           "ptp",
+		Short:         "Parallel PHPUnit test processor",
+		Long:          `A high-performance parallel test processor for PHPUnit tests. Execute PHP unit and integration tests in parallel to significantly reduce test execution time.`,
+		Version:       version,
+		SilenceErrors: true,
 	}
 
 	var debugFlag bool

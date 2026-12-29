@@ -223,12 +223,25 @@ func (rc *RunCommand) Execute(cmd *cobra.Command, args []string) error {
 		debug.Logf("run: discovered %d test files", len(tests))
 	}
 
+	timings := rc.storage.LoadTimings()
+	shard, err := discovery.ParseShard(rc.config.Flags.Shard)
+	if err != nil {
+		return err
+	}
+	if shard != nil {
+		total := len(tests)
+		tests = shard.Select(tests, timings)
+		debug.Logf("run: shard %d/%d runs %d of %d test files", shard.Index, shard.Total, len(tests), total)
+		if !debug.IsEnabled() {
+			fmt.Printf("Shard %d/%d: %d of %d test files\n", shard.Index, shard.Total, len(tests), total)
+		}
+	}
+
 	if len(tests) == 0 {
 		color.Yellow("No tests to execute")
 		return nil
 	}
 
-	timings := rc.storage.LoadTimings()
 	sortTestsByTimings(tests, timings)
 	debug.Logf("run: sorted %d tests by historical duration (slowest first)", len(tests))
 

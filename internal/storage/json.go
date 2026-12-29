@@ -77,7 +77,23 @@ func (s *JSONStorage) Load() (*domain.TestResultsOutput, error) {
 	return &output, nil
 }
 
-// mergeTimings loads historical timings and merges in new results using a running average.
+// recentRunWeight is the least weight a new duration gets in a file's average. The first few
+// runs are averaged evenly (1/2, 1/3, ...); after that each new run counts for this much, so
+// the average follows a test that got slower or faster within a few runs instead of being
+// pinned by its whole history.
+const recentRunWeight = 0.3
+
+// updateAverage folds one new duration into an average of count earlier runs.
+func updateAverage(avg float64, count int, dur float64) float64 {
+	w := 1 / float64(count+1)
+	if w < recentRunWeight {
+		w = recentRunWeight
+	}
+	return avg + w*(dur-avg)
+}
+
+// mergeTimings loads historical timings and merges in new results, weighting recent runs more
+// (see updateAverage).
 func (s *JSONStorage) mergeTimings(results []domain.TestResult) map[string]*domain.TestTiming {
 	timings := make(map[string]*domain.TestTiming)
 
@@ -92,7 +108,7 @@ func (s *JSONStorage) mergeTimings(results []domain.TestResult) map[string]*doma
 	for _, r := range results {
 		dur := r.Duration.Seconds()
 		if t, ok := timings[r.TestPath]; ok {
-			t.Avg = (float64(t.Count)*t.Avg + dur) / float64(t.Count+1)
+			t.Avg = updateAverage(t.Avg, t.Count, dur)
 			t.Count++
 		} else {
 			timings[r.TestPath] = &domain.TestTiming{Count: 1, Avg: dur}

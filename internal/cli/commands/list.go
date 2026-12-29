@@ -48,6 +48,13 @@ func (lc *ListCommand) Execute(cmd *cobra.Command, args []string) error {
 	}
 
 	tests = lc.filter.FilterByName(tests, lc.config.Flags.NameFilter)
+	shard, err := discovery.ParseShard(lc.config.Flags.Shard)
+	if err != nil {
+		return err
+	}
+	if shard != nil {
+		tests = shard.Select(tests, lc.storage.LoadTimings())
+	}
 	debug.Logf("list: found %d tests after filtering", len(tests))
 
 	if len(tests) == 0 {

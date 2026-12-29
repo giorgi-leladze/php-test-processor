@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"testing"
 )
 
@@ -55,7 +56,7 @@ func TestConfig_GetTestPath(t *testing.T) {
 
 func TestConfig_GetDatabaseName(t *testing.T) {
 	cfg := New()
-	
+
 	t.Run("default database name", func(t *testing.T) {
 		name := cfg.GetDatabaseName(1)
 		expected := "testing_1"
@@ -66,14 +67,9 @@ func TestConfig_GetDatabaseName(t *testing.T) {
 
 	t.Run("different worker IDs", func(t *testing.T) {
 		for i := 1; i <= 5; i++ {
-			name := cfg.GetDatabaseName(i)
-			// Just check it contains the worker ID and is not empty
-			if name == "" {
-				t.Errorf("database name should not be empty for worker %d", i)
-			}
-			// Check it follows the pattern testing_N
-			if len(name) < 15 {
-				t.Errorf("database name seems too short for worker %d: %s", i, name)
+			// Each worker gets its own database: testing_N.
+			if name, expected := cfg.GetDatabaseName(i), fmt.Sprintf("testing_%d", i); name != expected {
+				t.Errorf("expected %s for worker %d, got %s", expected, i, name)
 			}
 		}
 	})
@@ -81,17 +77,16 @@ func TestConfig_GetDatabaseName(t *testing.T) {
 
 func TestNew(t *testing.T) {
 	cfg := New()
-	
+
 	if cfg.ProjectPath != DefaultProjectPath {
 		t.Errorf("expected ProjectPath %s, got %s", DefaultProjectPath, cfg.ProjectPath)
 	}
-	
+
 	if cfg.Processors != DefaultProcessors {
 		t.Errorf("expected Processors %d, got %d", DefaultProcessors, cfg.Processors)
 	}
-	
+
 	if len(cfg.PathsToIgnore) != len(DefaultPathsToIgnore) {
 		t.Errorf("expected %d paths to ignore, got %d", len(DefaultPathsToIgnore), len(cfg.PathsToIgnore))
 	}
 }
-
