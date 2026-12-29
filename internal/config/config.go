@@ -39,6 +39,7 @@ type Flags struct {
 	OnlyFailed    bool
 	RerunFailures bool
 	OpenFaills    bool // after run, open faills viewer if there are failures
+	Shard         string // "k/n": run only the k-th of n groups of test files
 }
 
 // New creates a new Config with defaults
